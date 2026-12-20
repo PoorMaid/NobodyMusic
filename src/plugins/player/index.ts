@@ -35,7 +35,7 @@ const initial = async({ volume, playRate, cacheSize, isHandleAudioFocus, isEnabl
     maxBuffer: 1000,
     waitForBuffer: true,
     handleAudioFocus: isHandleAudioFocus,
-    audioOffload: isEnableAudioOffload,
+    audioOffload: isEnableAudioOffload && !eqEnabled,
     autoUpdateMetadata: false,
   })
   global.lx.playerStatus.isInitialized = true
@@ -45,24 +45,38 @@ const initial = async({ volume, playRate, cacheSize, isHandleAudioFocus, isEnabl
   await setPlaybackRate(playRate)
   // listenEvent()
 
-  // restore saved equalizer settings after player is ready
-  try {
-    const gains = Array.isArray(eqGains) ? eqGains : []
-    if (eqEnabled || gains.some(g => g !== 0)) {
-      await getEqualizerBridge().apply(!!eqEnabled, gains)
+  const gains = Array.isArray(eqGains) ? eqGains : []
+  if (eqEnabled || gains.some(g => g !== 0)) {
+    const status = await getEqualizerBridge().apply(!!eqEnabled, gains)
+    if (status && !status.supported) {
+      // 音频会话在首次播放前可能还没建立，稍后重试几次
+      let retry = 0
+      const timer = () => {
+        if (retry >= 5 || !global.lx.playerStatus.isInitialized) return
+        retry += 1
+        void getEqualizerBridge().apply(!!eqEnabled, gains).then(result => {
+          if (result && result.supported) return
+          setTimeout(timer, 1200)
+        })
+      }
+      setTimeout(timer, 1500)
     }
-  } catch (err) {
-    console.warn('equalizer restore error', err)
   }
 }
 
 
 const isInitialized = () => global.lx.playerStatus.isInitialized
 
+const applyEqualizer = async(enabled: boolean, gains: number[]) => {
+  if (!global.lx.playerStatus.isInitialized) return null
+  return getEqualizerBridge().apply(enabled, gains)
+}
+
 
 export {
   initial,
   isInitialized,
+  applyEqualizer,
   setVolume,
   setPlaybackRate,
 }

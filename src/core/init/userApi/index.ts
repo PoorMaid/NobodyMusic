@@ -1,5 +1,6 @@
 import { type InitParams, onScriptAction, sendAction, type ResponseParams, type UpdateInfoParams, type RequestParams } from '@/utils/nativeModules/userApi'
 import { log, setUserApiList, setUserApiStatus } from '@/core/userApi'
+import { getPendingApiSource } from '@/core/apiSource'
 import { updateSetting } from '@/core/common'
 import settingState from '@/store/setting/state'
 import BackgroundTimer from 'react-native-background-timer'
@@ -73,6 +74,12 @@ export default async(setting: LX.AppSetting) => {
     else target.reject(new Error(errorMessage ?? 'failed'))
   }
   const handleStateChange = ({ status, errorMessage, info }: InitParams) => {
+    // Nobody Music: 切换音源时，旧脚本迟到的 init 事件不能覆盖新音源的状态与选中项
+    const pending = getPendingApiSource()
+    if (pending && info?.id && info.id !== pending) {
+      console.log('[NBSRC] ignore stale init event ' + info.id + ' pending=' + pending)
+      return
+    }
     // console.log(status, message, info)
     setUserApiStatus(status, errorMessage)
     if (!info) return

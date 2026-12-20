@@ -13,6 +13,7 @@ import java.util.List;
 
 import com.nobody.music.cache.CachePackage;
 import com.nobody.music.crypto.CryptoPackage;
+import com.nobody.music.eq.EqualizerPackage;
 import com.nobody.music.lyric.LyricPackage;
 import com.nobody.music.userApi.UserApiPackage;
 import com.nobody.music.utils.UtilsPackage;
@@ -37,6 +38,7 @@ public class MainApplication extends NavigationApplication {
           packages.add(new UtilsPackage());
           packages.add(new CryptoPackage());
           packages.add(new UserApiPackage());
+          packages.add(new EqualizerPackage());
           return packages;
         }
 

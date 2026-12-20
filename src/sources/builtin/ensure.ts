@@ -1,5 +1,5 @@
 import { BUILTIN_SOURCES, BUILTIN_UPDATE_URLS, URL_OVERRIDE, isBuiltinSourceId, getBundledSource, type BuiltinSourceDef } from './index'
-import { BUNDLED_SOURCES, type BundledSource } from './bundled'
+import { BUNDLED_SOURCES, BUNDLED_SIGNATURE, type BundledSource } from './bundled'
 import { expandMirrors, isLikelyScript } from './mirrors'
 import { getUserApiList, getUserApiScript, removeUserApi, saveBuiltinUserApi } from '@/utils/data'
 import { getData, saveData } from '@/plugins/storage'
@@ -10,6 +10,7 @@ import { log } from '@/utils/log'
 const LIST_TIMEOUT = 8_000
 const REFRESH_INTERVAL = 12 * 60 * 60 * 1000
 const REFRESH_AT_KEY = 'builtin_sources_refresh_at'
+const SEED_SIG_KEY = 'builtin_sources_seed_sig'
 const SCRIPT_TIMEOUT = 12_000
 const REMOTE_CONCURRENCY = 3
 
@@ -160,8 +161,13 @@ const cleanupDeadBuiltin = async(): Promise<number> => {
   return dead.length
 }
 
-export const seedBundledSources = async(): Promise<BuiltinResult> => {
+export const seedBundledSources = async(force = false): Promise<BuiltinResult> => {
   await cleanupDeadBuiltin()
+  const seededSig = await getData<string>(SEED_SIG_KEY).catch(() => null)
+  if (!force && seededSig === BUNDLED_SIGNATURE) {
+    log.info('builtin sources: 内置脚本与已落盘版本一致，跳过重复写入')
+    return { total: BUNDLED_SOURCES.length, seeded: 0, updated: 0, unchanged: BUNDLED_SOURCES.length, failed: [] }
+  }
   const oldMap = await collectOldScripts()
   const result: BuiltinResult = { total: BUNDLED_SOURCES.length, seeded: 0, updated: 0, unchanged: 0, failed: [] }
   for (const item of BUNDLED_SOURCES) {
@@ -179,6 +185,7 @@ export const seedBundledSources = async(): Promise<BuiltinResult> => {
     }
   }
   if (result.updated > 0) await setUserApiList(await getUserApiList())
+  if (!result.failed.length) await saveData(SEED_SIG_KEY, BUNDLED_SIGNATURE).catch(() => {})
   log.info(`builtin sources: 本地内置写入 ${result.updated}/${result.total}`)
   return result
 }
@@ -247,7 +254,7 @@ export const ensureBuiltinSources = async(): Promise<BuiltinResult> => {
 }
 
 export const rebuildBuiltinSources = async(): Promise<BuiltinResult> => {
-  const seeded = await seedBundledSources()
+  const seeded = await seedBundledSources(true)
   const refreshed = await refreshBuiltinSourcesFromRemote(true)
   return {
     total: refreshed.total,

@@ -8,7 +8,8 @@ import Text from '@/components/common/Text'
 import SubTitle from '../../../components/SubTitle'
 import Slider from '../../../components/Slider'
 import CheckBoxItem from '../../../components/CheckBoxItem'
-import { getEqualizerBridge } from '@/plugins/player/equalizer'
+import { getEqualizerBridge, isEqualizerSupported, type EqualizerStatus } from '@/plugins/player/equalizer'
+import { toast } from '@/utils/tools'
 
 const BANDS = ['31', '62', '125', '250', '500', '1k', '2k', '4k', '8k', '16k']
 const MIN_DB = -12
@@ -62,22 +63,45 @@ export default memo(() => {
   const t = useI18n() as (key: string) => string
   const enabled = useSettingValue('player.isEnableEqualizer')
   const settingGains = useSettingValue('player.equalizerGains')
+  const offload = useSettingValue('player.isEnableAudioOffload')
   const [gains, setGains] = useState<number[]>(settingGains ?? new Array(10).fill(0))
+  const [status, setStatus] = useState<EqualizerStatus | null>(null)
   const activePreset = useActivePreset(gains)
+  const supported = isEqualizerSupported()
 
   useEffect(() => {
     setGains(settingGains ?? new Array(10).fill(0))
   }, [settingGains])
 
+  const refreshStatus = useCallback(async(applyEnabled?: boolean) => {
+    const bridge = getEqualizerBridge()
+    const result = applyEnabled === undefined
+      ? await bridge.getStatus()
+      : await bridge.apply(applyEnabled, gains)
+    setStatus(result)
+    return result
+  }, [gains])
+
   useEffect(() => {
-    void getEqualizerBridge().apply(enabled, gains)
+    void refreshStatus(enabled)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const onToggle = useCallback((on: boolean) => {
+  const onToggle = useCallback(async(on: boolean) => {
     updateSetting({ 'player.isEnableEqualizer': on })
-    void getEqualizerBridge().apply(on, gains)
-  }, [gains])
+    if (on && offload) {
+      updateSetting({ 'player.isEnableAudioOffload': false })
+      try {
+        const { destroy } = await import('@/plugins/player/utils')
+        await destroy()
+        toast('均衡器需要关闭音频卸载，已自动关闭并重置播放器，点播放继续', 'long')
+      } catch (err) {
+        console.warn('equalizer restart player error', err)
+      }
+    }
+    const result = await getEqualizerBridge().apply(on, gains)
+    setStatus(result)
+  }, [gains, offload])
 
   const onBandChange = useCallback((index: number, value: number) => {
     setGains(prev => {
@@ -151,6 +175,17 @@ export default memo(() => {
                     ))
                   }
                 </View>
+                <Text
+                  size={11}
+                  style={[styles.tip, { color: status?.supported && status.attached ? '#43b581' : '#e05a5a' }]}>
+                  {supported
+                    ? (status?.supported
+                      ? (status.attached
+                        ? `原生均衡器已生效 · 会话 ${status.sessionId} · ${status.nativeBands.length || 0} 个频段`
+                        : `原生均衡器已挂载但未生效${status.error ? `：${status.error}` : ''}`)
+                      : `原生均衡器未挂载${status?.error ? `：${status.error}` : ''}，播放任意歌曲后会自动重试`)
+                    : '当前平台不支持原生均衡器'}
+                </Text>
                 <Text size={11} style={styles.tip}>{t('setting_play_equalizer_tip_offload')}</Text>
               </>
             )

@@ -96,6 +96,7 @@ const main = async() => {
 
   if (!ok.length) throw new Error('没有任何音源下载成功，放弃写入')
 
+  const signature = createHash('sha256').update(ok.map(s => `${s.key}:${s.sha256}`).join('|')).digest('hex').slice(0, 16)
   const names = ok.map(s => s.key)
   const lines = []
   lines.push('// 该文件由 tools/fetch-builtin-sources.mjs 自动生成，请勿手改。')
@@ -115,6 +116,8 @@ const main = async() => {
   lines.push(']')
   lines.push('')
   lines.push('export const BUNDLED_MAP: Record<string, BundledSource> = Object.fromEntries(BUNDLED_SOURCES.map(s => [s.key, s]))')
+  lines.push('')
+  lines.push(`export const BUNDLED_SIGNATURE = '${signature}'`)
   lines.push('')
   await writeFile(path.join(OUT_DIR, 'index.ts'), lines.join('\n'), 'utf8')
 

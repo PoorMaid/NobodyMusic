@@ -88,6 +88,8 @@ jobs:
             - 修复音源一直卡「初始化中」：单源探测 6 秒、最多 5 个源、失败明确落状态
             - 内置音源支持多镜像更新（jsDelivr / gh-proxy / ghproxy 等），正在使用的源更新后自动重载
             - 设置 → 音源 新增「重建内置音源（离线 17 个）」按钮
+            - 音源列表显示真实探测结果（✓ 耗时 / ✗ 失败原因），新增「复制诊断」一键导出状态
+            - 重建音源后若当前源仍不可用，自动重新探测并落定可用音源
           files: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/apk/release/SHA256SUMS.txt

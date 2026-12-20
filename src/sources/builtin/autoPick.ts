@@ -5,6 +5,8 @@ import { setApiSource } from '@/core/apiSource'
 import { setUserApiStatus } from '@/core/userApi'
 import { updateSetting } from '@/core/common'
 import { log } from '@/utils/log'
+import { state as userApiState } from '@/store/userApi/state'
+import { recordSourceHealth } from './health'
 
 const PROBE_TIMEOUT = 6_000
 const POLL_INTERVAL = 150
@@ -71,8 +73,15 @@ export const autoPickApiSource = async(): Promise<void> => {
   const probeList = order.slice(0, MAX_PROBE_COUNT)
   for (const id of probeList) {
     log.info('auto pick user api: try ' + id)
+    const startedAt = Date.now()
     setApiSource(id)
     const ok = await waitApiStatus(global.lx.apiInitPromise[0])
+    recordSourceHealth(id, {
+      ok,
+      ms: Date.now() - startedAt,
+      at: Date.now(),
+      msg: ok ? '' : (userApiState.status.message || 'failed'),
+    })
     if (ok) {
       settingState.setting['common.apiSource'] = id
       updateSetting({ 'common.apiSource': id })
