@@ -96,6 +96,14 @@ const fetchScript = async(def: BuiltinSourceDef): Promise<string | null> => {
   return null
 }
 
+let writeChain: Promise<unknown> = Promise.resolve()
+
+const withWriteLock = <T>(task: () => Promise<T>): Promise<T> => {
+  const run = writeChain.then(task, task)
+  writeChain = run.catch(() => undefined)
+  return run
+}
+
 const writeOne = async(def: BuiltinSourceDef, script: string, oldScript: string | null): Promise<'updated' | 'unchanged'> => {
   if (oldScript === script) return 'unchanged'
   await saveBuiltinUserApi({
@@ -211,7 +219,7 @@ export const refreshBuiltinSourcesFromRemote = async(force = false): Promise<Bui
         continue
       }
       try {
-        const state = await writeOne(def, script, oldMap.get(def.id) || null)
+        const state = await withWriteLock(async() => writeOne(def, script, oldMap.get(def.id) || null))
         if (state === 'unchanged') result.unchanged++
         else {
           result.updated++
