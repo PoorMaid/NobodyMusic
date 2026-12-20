@@ -69,8 +69,12 @@ jobs:
           echo "version=$V" >> $GITHUB_OUTPUT
           echo "code=$C" >> $GITHUB_OUTPUT
           echo "tag=v$V" >> $GITHUB_OUTPUT
+      - name: Generate checksums
+        run: |
+          cd android/app/build/outputs/apk/release
+          sha256sum *.apk > SHA256SUMS.txt
+          cat SHA256SUMS.txt
       - name: Publish Release
-        if: github.event_name == 'push'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
@@ -81,8 +85,10 @@ jobs:
             本次更新：
             - 修复内置音源实际不可用：17 个音源脚本随安装包内置，断网/GitHub 不可达也能用
             - 移除上游已删除的 lx / ikun / sixyin 三个失效条目，升级自动清理
-            - 修复音源一直卡「初始化中」：单源探测 4.5 秒、最多 7 个源、失败明确落状态
+            - 修复音源一直卡「初始化中」：单源探测 6 秒、最多 5 个源、失败明确落状态
             - 内置音源支持多镜像更新（jsDelivr / gh-proxy / ghproxy 等），正在使用的源更新后自动重载
             - 设置 → 音源 新增「重建内置音源（离线 17 个）」按钮
-          files: android/app/build/outputs/apk/release/*.apk
+          files: |
+            android/app/build/outputs/apk/release/*.apk
+            android/app/build/outputs/apk/release/SHA256SUMS.txt
           make_latest: true

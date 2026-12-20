@@ -2,11 +2,14 @@ import { BUILTIN_SOURCES, BUILTIN_UPDATE_URLS, URL_OVERRIDE, isBuiltinSourceId, 
 import { BUNDLED_SOURCES, type BundledSource } from './bundled'
 import { expandMirrors, isLikelyScript } from './mirrors'
 import { getUserApiList, getUserApiScript, removeUserApi, saveBuiltinUserApi } from '@/utils/data'
+import { getData, saveData } from '@/plugins/storage'
 import { setUserApiList } from '@/core/userApi'
 import { httpFetch } from '@/utils/request'
 import { log } from '@/utils/log'
 
 const LIST_TIMEOUT = 8_000
+const REFRESH_INTERVAL = 12 * 60 * 60 * 1000
+const REFRESH_AT_KEY = 'builtin_sources_refresh_at'
 const SCRIPT_TIMEOUT = 12_000
 const REMOTE_CONCURRENCY = 3
 
@@ -124,10 +127,24 @@ const collectOldScripts = async(): Promise<Map<string, string>> => {
   return oldMap
 }
 
+const DEAD_KEYS = ['lx', 'ikun', 'sixyin']
+
 const cleanupDeadBuiltin = async(): Promise<number> => {
-  const valid = new Set(BUNDLED_SOURCES.map(item => `user_api_builtin_${item.key}`))
   const list = await getUserApiList()
-  const dead = list.filter(api => isBuiltinSourceId(api.id) && !valid.has(api.id)).map(api => api.id)
+  const dead: string[] = []
+  for (const api of list) {
+    if (!isBuiltinSourceId(api.id)) continue
+    const key = api.id.replace('user_api_builtin_', '')
+    if (DEAD_KEYS.includes(key)) {
+      dead.push(api.id)
+      continue
+    }
+    // 远程清单新增、但本地脚本为空的条目也清理，避免留下一堆点了没反应的音源
+    if (!getBundledSource(key)) {
+      const script = await getUserApiScript(api.id)
+      if (!script) dead.push(api.id)
+    }
+  }
   if (!dead.length) return 0
   const left = await removeUserApi(dead)
   await setUserApiList(left)
@@ -172,7 +189,13 @@ const reloadActiveIfUpdated = async(updatedIds: string[]): Promise<void> => {
   }
 }
 
-export const refreshBuiltinSourcesFromRemote = async(): Promise<BuiltinResult> => {
+export const refreshBuiltinSourcesFromRemote = async(force = false): Promise<BuiltinResult> => {
+  const lastAt = await getData<number>(REFRESH_AT_KEY).catch(() => null) ?? 0
+  if (!force && Date.now() - lastAt < REFRESH_INTERVAL) {
+    log.info('builtin sources: 距上次刷新不足 12 小时，跳过联网刷新')
+    return { total: BUILTIN_SOURCES.length, seeded: 0, updated: 0, unchanged: 0, failed: [] }
+  }
+  await saveData(REFRESH_AT_KEY, Date.now()).catch(() => {})
   const remote = await loadRemoteDefs()
   const defs = remote ?? BUILTIN_SOURCES
   const oldMap = await collectOldScripts()
@@ -217,7 +240,7 @@ export const ensureBuiltinSources = async(): Promise<BuiltinResult> => {
 
 export const rebuildBuiltinSources = async(): Promise<BuiltinResult> => {
   const seeded = await seedBundledSources()
-  const refreshed = await refreshBuiltinSourcesFromRemote()
+  const refreshed = await refreshBuiltinSourcesFromRemote(true)
   return {
     total: refreshed.total,
     seeded: seeded.seeded,

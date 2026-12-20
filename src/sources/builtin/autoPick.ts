@@ -6,9 +6,9 @@ import { setUserApiStatus } from '@/core/userApi'
 import { updateSetting } from '@/core/common'
 import { log } from '@/utils/log'
 
-const PROBE_TIMEOUT = 4_500
+const PROBE_TIMEOUT = 6_000
 const POLL_INTERVAL = 150
-const MAX_PROBE_COUNT = 7
+const MAX_PROBE_COUNT = 5
 
 const waitApiStatus = async(promise: Promise<boolean>): Promise<boolean> => {
   let timer: ReturnType<typeof setTimeout> | null = null
