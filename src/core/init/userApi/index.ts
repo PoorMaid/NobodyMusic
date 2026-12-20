@@ -258,24 +258,35 @@ export default async(setting: LX.AppSetting) => {
     }
   })
 
+  // Nobody Music: 内置音源脚本已随包内置，先落盘再渲染列表，保证离线首启就有音源可选
+  try {
+    const { seedBundledSources } = await import('@/sources/builtin/ensure')
+    await seedBundledSources()
+  } catch (err) {
+    log.warn('seedBundledSources failed: ' + (err as Error).message)
+  }
   // Nobody Music: 先用本地已有音源立即完成初始化，不阻塞首屏
   try {
     setUserApiList(await getUserApiList())
   } catch (err) {
     log.warn('initUserApi setUserApiList failed: ' + (err as Error).message)
   }
-  // Nobody Music: 音源导入/更新改为启动后的后台任务，不参与启动等待
+  // Nobody Music: 远程音源刷新与可用性探测改为启动后的后台任务，不参与启动等待
   setTimeout(() => {
     void (async() => {
       try {
-        const { ensureBuiltinSources } = await import('@/sources/builtin/ensure')
-        await ensureBuiltinSources()
+        const { refreshBuiltinSourcesFromRemote } = await import('@/sources/builtin/ensure')
+        void refreshBuiltinSourcesFromRemote().catch(err => {
+          log.warn('refreshBuiltinSourcesFromRemote failed: ' + (err as Error).message)
+        })
         // Nobody Music: 导入完成后逐个探测，首个可用的自动落定并勾选
         const { autoPickApiSource } = await import('@/sources/builtin/autoPick')
         await autoPickApiSource()
         // Nobody Music: 探测全失败时用列表首项兜底，避免一直全未勾选
-        if (!settingState.setting['common.apiSource']) {
-          const first = (await getUserApiList())[0]
+        const list = await getUserApiList()
+        const saved = settingState.setting['common.apiSource']
+        if (!saved || !list.some(api => api.id === saved)) {
+          const first = list[0]
           if (first) {
             settingState.setting['common.apiSource'] = first.id
             updateSetting({ 'common.apiSource': first.id })

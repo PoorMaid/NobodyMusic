@@ -1,15 +1,16 @@
-import { memo, useCallback, useMemo, useRef } from 'react'
+import { memo, useCallback, useMemo, useRef, useState } from 'react'
 
 import { View } from 'react-native'
 
 import SubTitle from '../../components/SubTitle'
 import CheckBox from '@/components/common/CheckBox'
-import { createStyle } from '@/utils/tools'
+import { createStyle, toast } from '@/utils/tools'
 import { setApiSource } from '@/core/apiSource'
 import { useI18n } from '@/lang'
 import apiSourceInfo from '@/utils/musicSdk/api-source-info'
 import { useSettingValue } from '@/store/setting/hook'
 import { useStatus, useUserApiList } from '@/store/userApi'
+import { BUNDLED_SOURCE_COUNT } from '@/sources/builtin'
 import Button from '../../components/Button'
 import UserApiEditModal, { type UserApiEditModalType } from './UserApiEditModal'
 import Text from '@/components/common/Text'
@@ -95,6 +96,26 @@ export default memo(() => {
     modalRef.current?.show()
   }
 
+  const [rebuilding, setRebuilding] = useState(false)
+  const handleRebuild = useCallback(async() => {
+    if (rebuilding) return
+    setRebuilding(true)
+    try {
+      const { rebuildBuiltinSources } = await import('@/sources/builtin/ensure')
+      const result = await rebuildBuiltinSources()
+      const okCount = result.total - result.failed.length
+      if (result.failed.length) {
+        toast(`内置音源已恢复 ${okCount}/${result.total} 个，失败：${result.failed.join('、')}`, 'long')
+      } else {
+        toast(`内置音源已就绪 ${okCount} 个（更新 ${result.updated} 个）`, 'long')
+      }
+    } catch (err) {
+      toast('重建内置音源失败：' + (err as Error).message, 'long')
+    } finally {
+      setRebuilding(false)
+    }
+  }, [rebuilding])
+
   return (
     <SubTitle title={t('setting_basic_source')}>
       <View style={styles.list}>
@@ -107,6 +128,11 @@ export default memo(() => {
       </View>
       <View style={styles.btn}>
         <Button onPress={handleShow}>{t('setting_basic_source_user_api_btn')}</Button>
+      </View>
+      <View style={styles.btn}>
+        <Button onPress={() => { void handleRebuild() }} disabled={rebuilding}>
+          {rebuilding ? '正在重建内置音源…' : `重建内置音源（离线 ${BUNDLED_SOURCE_COUNT} 个）`}
+        </Button>
       </View>
       <UserApiEditModal ref={modalRef} />
     </SubTitle>

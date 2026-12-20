@@ -79,8 +79,10 @@ jobs:
             Nobody Music 自动构建（${{ steps.ver.outputs.tag }}）
             版本 ${{ steps.ver.outputs.version }} (versionCode ${{ steps.ver.outputs.code }})
             本次更新：
-            - 修复扫描本机音乐后所有歌曲都归入「已下载音乐」的问题
-            - 「已下载音乐」只显示 Download/NobodyMusic 目录内的歌曲
-            - 「全部」显示除已下载目录外的其他本机音乐
+            - 修复内置音源实际不可用：17 个音源脚本随安装包内置，断网/GitHub 不可达也能用
+            - 移除上游已删除的 lx / ikun / sixyin 三个失效条目，升级自动清理
+            - 修复音源一直卡「初始化中」：单源探测 4.5 秒、最多 7 个源、失败明确落状态
+            - 内置音源支持多镜像更新（jsDelivr / gh-proxy / ghproxy 等），正在使用的源更新后自动重载
+            - 设置 → 音源 新增「重建内置音源（离线 17 个）」按钮
           files: android/app/build/outputs/apk/release/*.apk
           make_latest: true

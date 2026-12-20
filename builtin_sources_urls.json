@@ -1,19 +1,14 @@
 {
   "sources": [
     {
+      "key": "fish",
+      "name": "Fish",
+      "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/fish/latest.js"
+    },
+    {
       "key": "juhe",
       "name": "聚合",
       "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/juhe/latest.js"
-    },
-    {
-      "key": "lx",
-      "name": "LX",
-      "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/lx/latest.js"
-    },
-    {
-      "key": "ikun",
-      "name": "i坤",
-      "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/ikun/latest.js"
     },
     {
       "key": "grass",
@@ -29,11 +24,6 @@
       "key": "huibq",
       "name": "Huibq",
       "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/huibq/latest.js"
-    },
-    {
-      "key": "sixyin",
-      "name": "SixYin",
-      "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/sixyin/latest.js"
     },
     {
       "key": "qdy",
@@ -84,11 +74,6 @@
       "key": "helloworld",
       "name": "Hello",
       "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/helloworld/latest.js"
-    },
-    {
-      "key": "fish",
-      "name": "Fish",
-      "url": "https://raw.githubusercontent.com/pdone/lx-music-source/main/fish/latest.js"
     },
     {
       "key": "feichangdao",
