@@ -90,6 +90,8 @@ jobs:
             - 设置 → 音源 新增「重建内置音源（离线 17 个）」按钮
             - 音源列表显示真实探测结果（✓ 耗时 / ✗ 失败原因），新增「复制诊断」一键导出状态
             - 重建音源后若当前源仍不可用，自动重新探测并落定可用音源
+            - 均衡器改为原生 AudioEffect 实现（10 段映射设备频段），开启时自动关闭音频卸载并重置播放器，设置页显示真实挂载状态
+            - 关于页改为 Nobody Music 自有品牌信息，新增「复制运行信息」
           files: |
             android/app/build/outputs/apk/release/*.apk
             android/app/build/outputs/apk/release/SHA256SUMS.txt
