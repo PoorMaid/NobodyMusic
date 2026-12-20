@@ -183,7 +183,7 @@ export default memo(() => {
                       ? (status.attached
                         ? `原生均衡器已生效 · 会话 ${status.sessionId} · ${status.nativeBands.length || 0} 个频段`
                         : `原生均衡器已挂载但未生效${status.error ? `：${status.error}` : ''}`)
-                      : `原生均衡器未挂载${status?.error ? `：${status.error}` : ''}，播放任意歌曲后会自动重试`)
+                      : `原生均衡器未挂载：${status?.error || '播放任意歌曲后自动挂载'}`)
                     : '当前平台不支持原生均衡器'}
                 </Text>
                 <Text size={11} style={styles.tip}>{t('setting_play_equalizer_tip_offload')}</Text>

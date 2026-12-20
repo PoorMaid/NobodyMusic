@@ -1,7 +1,7 @@
 {
   "name": "nobody-music",
-  "version": "10.2.17",
-  "versionCode": 40,
+  "version": "10.2.18",
+  "versionCode": 41,
   "private": true,
   "scripts": {
     "dev": "react-native run-android --active-arch-only",

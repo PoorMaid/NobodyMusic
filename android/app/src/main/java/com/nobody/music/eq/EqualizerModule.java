@@ -1,5 +1,6 @@
 package com.nobody.music.eq;
 
+import android.app.ActivityManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -83,13 +84,30 @@ public class EqualizerModule extends ReactContextBaseJavaModule implements Servi
     return out;
   }
 
+  private boolean isMusicServiceRunning() {
+    try {
+      ReactApplicationContext ctx = getReactApplicationContext();
+      ActivityManager manager = (ActivityManager) ctx.getSystemService(Context.ACTIVITY_SERVICE);
+      if (manager == null) return true;
+      for (ActivityManager.RunningServiceInfo info : manager.getRunningServices(Integer.MAX_VALUE)) {
+        if (MusicService.class.getName().equals(info.service.getClassName())) return true;
+      }
+    } catch (Throwable t) {
+      return true;
+    }
+    return false;
+  }
+
   private void ensureBound() {
     if (binder != null || connecting) return;
+    if (!isMusicServiceRunning()) {
+      lastError = "播放器未启动，播放任意歌曲后自动挂载";
+      return;
+    }
     try {
       ReactApplicationContext ctx = getReactApplicationContext();
       Intent intent = new Intent(ctx, MusicService.class);
       intent.setAction("com.guichaguri.trackplayer.connect");
-      ctx.startService(intent);
       connecting = ctx.bindService(intent, this, Context.BIND_AUTO_CREATE);
       if (!connecting) {
         lastError = "bindService 返回 false";
